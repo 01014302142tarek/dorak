@@ -174,6 +174,15 @@ svg{display:block}
 select.inp{appearance:none;-webkit-appearance:none;padding-left:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23101828' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left 12px center}
 [data-theme="dark"] select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23EAF2EE' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left 12px center}
 textarea.inp{height:auto;min-height:76px;padding:10px 12px;resize:none;line-height:1.6}
+.branch-pick-btn{margin-top:6px;width:100%;background:none;border:1.5px dashed var(--line2);border-radius:12px;padding:9px 12px;font-size:13.5px;font-weight:700;color:var(--pri);cursor:pointer}
+.branch-panel{margin-top:8px;border:1.5px solid var(--line2);border-radius:14px;padding:8px}
+.branch-panel .inp{height:44px;font-size:14.5px}
+.branch-list{max-height:220px;overflow:auto;margin-top:6px;display:grid;gap:4px}
+.branch-item{text-align:start;border:1px solid var(--line2);border-radius:10px;padding:8px 10px;background:transparent;cursor:pointer;line-height:1.45;color:var(--ink)}
+.branch-item b{display:block;font-size:14px}
+.branch-item span{color:var(--muted);font-size:12.5px}
+.branch-item:active{background:var(--line)}
+.branch-note{color:var(--muted);font-size:13px;padding:10px 6px;text-align:center;line-height:1.6}
 .inp.ltr{direction:ltr;text-align:right}
 
 /* ═══ SUMMARY ═══ */
@@ -478,7 +487,10 @@ textarea.inp{height:auto;min-height:76px;padding:10px 12px;resize:none;line-heig
 <div class="field"><label for="inp-name" data-i18n="f_name">الاسم الكامل</label><input autocomplete="name" class="inp" id="inp-name" data-i18n-ph="f_name_ph" placeholder="محمد أحمد محمود…" type="text"/></div>
 <div class="field"><label for="inp-phone" data-i18n="f_phone">رقم الموبايل</label><input class="inp ltr" id="inp-phone" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX" type="tel"/></div>
 <div class="field"><label for="inp-gov" data-i18n="f_gov">المحافظة</label><select class="inp" id="inp-gov"><option value="">— اختار المحافظة —</option></select></div>
-<div class="field"><label for="inp-branch"><span data-i18n="f_branch">الفرع</span> <span class="opt" data-i18n="opt_l">(اختياري)</span></label><input class="inp" id="inp-branch" data-i18n-ph="f_branch_ph" placeholder="مثلاً: فرع المعادي…" type="text"/></div>
+<div class="field"><label for="inp-branch"><span data-i18n="f_branch">الفرع</span> <span class="opt" data-i18n="opt_l">(اختياري)</span></label><input class="inp" id="inp-branch" data-i18n-ph="f_branch_ph" placeholder="مثلاً: فرع المعادي…" type="text"/>
+<button class="branch-pick-btn" id="btn-branch-pick" type="button"><span data-i18n="branch_pick_btn">📋 اختار من قائمة الفروع</span></button>
+<div class="branch-panel" id="branch-panel" hidden=""><input class="inp" id="branch-search" data-i18n-ph="branch_search_ph" placeholder="ابحث باسم الفرع أو العنوان…" type="text"/><div class="branch-list" id="branch-list"></div></div>
+</div>
 <div class="field"><label for="inp-notes"><span data-i18n="f_notes">ملاحظات</span> <span class="opt" data-i18n="opt_l">(اختياري)</span></label><textarea class="inp" id="inp-notes" data-i18n-ph="f_notes_ph" placeholder="أي تفاصيل إضافية…" rows="2"></textarea></div>
 </div>
 <p class="sub" data-i18n="s3_foot">أدخل اسمًا ورقم موبايل مصريًا من 11 رقمًا يبدأ بـ 010 أو 011 أو 012 أو 015. الأرقام العربية مدعومة.</p></div>
@@ -788,6 +800,7 @@ s2_h:'اختار الميعاد',s2_sub:'المواعيد بتوقيت القا�
 s3_h:'بياناتك',s3_sub:'بتتحفظ على المتصفح ده بس. حذف بيانات الموقع يمسح خططك. لا تُرسل للبنك.',
 f_name:'الاسم الكامل',f_name_ph:'محمد أحمد محمود…',f_phone:'رقم الموبايل',f_gov:'المحافظة',f_gov_ph:'— اختار المحافظة —',
 f_branch:'الفرع',f_branch_ph:'مثلاً: فرع المعادي…',f_notes:'ملاحظات',f_notes_ph:'أي تفاصيل إضافية…',opt_l:'(اختياري)',
+branch_pick_btn:'📋 اختار من قائمة الفروع',branch_pick_need:'اختار البنك والمحافظة الأول عشان تظهر القايمة',branch_search_ph:'ابحث باسم الفرع أو العنوان…',branch_loading:'⏳ بنحمّل الفروع…',branch_empty:'مفيش فروع مطابقة — تقدر تكتب اسم الفرع فوق',branch_error:'القايمة مش متاحة دلوقتي — اكتب اسم الفرع فوق',
 s3_foot:'أدخل اسمًا ورقم موبايل مصريًا من 11 رقمًا يبدأ بـ 010 أو 011 أو 012 أو 015. الأرقام العربية مدعومة.',
 s4_h:'راجع وأكد',s4_sub:'تأكد من التفاصيل وعلّم على التشيكليست',sum_h:'📋 ملخص الزيارة',ck_h:'✅ تشيكليست قبل ما تمشي',
 s4_warn:'خلّي معاك البطاقة الشخصية الأصلية وكل المستندات — البنك ممكن يرفض من غيرها.',
@@ -834,6 +847,7 @@ s2_h:'Pick a time',s2_sub:'Times are Cairo time. Check your branch working days 
 s3_h:'Your details',s3_sub:'Saved only in this browser. Clearing site data erases your plans. Never sent to the bank.',
 f_name:'Full name',f_name_ph:'Mohamed Ahmed Mahmoud…',f_phone:'Mobile number',f_gov:'Governorate',f_gov_ph:'— Choose governorate —',
 f_branch:'Branch',f_branch_ph:'e.g. Maadi branch…',f_notes:'Notes',f_notes_ph:'Any extra details…',opt_l:'(optional)',
+branch_pick_btn:'📋 Pick from the branch list',branch_pick_need:'Choose the bank and governorate first to see the list',branch_search_ph:'Search branch name or address…',branch_loading:'⏳ Loading branches…',branch_empty:'No matching branches — you can type the branch above',branch_error:'The list is unavailable right now — type the branch above',
 s3_foot:'Enter a name and an 11-digit Egyptian mobile starting with 010, 011, 012 or 015. Arabic digits are supported.',
 s4_h:'Review & confirm',s4_sub:'Check the details and tick the checklist',sum_h:'📋 Visit summary',ck_h:'✅ Checklist before you go',
 s4_warn:'Bring your original national ID and all documents — the bank may refuse without them.',
@@ -1257,6 +1271,39 @@ const renderInfo = () => {
   gi.innerHTML=`<option value="">${t('f_gov_ph')}</option>`+GOVS.map(([a,e])=>`<option value="${esc(a)}"${S.gov===a?' selected':''}>${esc(lang==='en'?e:a)}</option>`).join('');
   if(eid('inp-branch')) eid('inp-branch').value=S.branch||'';
   if(eid('inp-notes')) eid('inp-notes').value=S.notes||'';
+};
+
+/* ── branch picker (Supabase branches table, free-text fallback) ── */
+const branchCache={};
+const fetchBranches=async()=>{
+  const key=S.bank+'|'+S.gov;
+  if(branchCache[key]) return branchCache[key];
+  const {data,error}=await window.sb.from('branches').select('id,name_ar,name_en,address').eq('bank_id',S.bank).eq('governorate_ar',S.gov).eq('is_active',true).order('name_ar').limit(500);
+  if(error) throw error;
+  branchCache[key]=data||[];
+  return branchCache[key];
+};
+const renderBranchList=(rows,q)=>{
+  const list=eid('branch-list'); if(!list)return;
+  const norm=s=>(s||'').toLowerCase();
+  const qq=norm(q).trim();
+  const shown=(rows||[]).filter(r=>!qq||norm(r.name_ar).includes(qq)||norm(r.name_en).includes(qq)||norm(r.address).includes(qq)).slice(0,60);
+  if(!shown.length){ list.innerHTML=`<div class="branch-note">${esc(t('branch_empty'))}</div>`; return; }
+  list.innerHTML='';
+  shown.forEach(r=>{
+    const nm=(lang==='en'?(r.name_en||r.name_ar):r.name_ar)||r.address||'';
+    const b=mk('button',{className:'branch-item',type:'button'});
+    b.innerHTML=`<b>${esc(nm)}</b>${r.address?`<span>${esc(r.address)}</span>`:''}`;
+    b.onclick=()=>{ S.branch=nm; const inp=eid('inp-branch'); if(inp)inp.value=nm; const p=eid('branch-panel'); if(p)p.hidden=true; };
+    list.appendChild(b);
+  });
+};
+const openBranchPanel=async()=>{
+  const panel=eid('branch-panel'),list=eid('branch-list'); if(!panel||!list)return;
+  if(!S.bank||!S.gov){ list.innerHTML=`<div class="branch-note">${esc(t('branch_pick_need'))}</div>`; return; }
+  list.innerHTML=`<div class="branch-note">${esc(t('branch_loading'))}</div>`;
+  try{ const rows=await fetchBranches(); renderBranchList(rows,(eid('branch-search')||{}).value||''); }
+  catch(_){ list.innerHTML=`<div class="branch-note">${esc(t('branch_error'))}</div>`; }
 };
 
 /* step 4 — confirm */
@@ -1699,6 +1746,8 @@ window.addEventListener('DOMContentLoaded',()=>{
   eid('inp-phone')?.addEventListener('input',e=>{ S.phone=normalizePhone(e.target.value); e.target.value=S.phone; });
   eid('inp-gov')?.addEventListener('change',e=>{ S.gov=e.target.value; });
   eid('inp-branch')?.addEventListener('input',e=>{ S.branch=e.target.value; });
+  eid('btn-branch-pick')?.addEventListener('click',()=>{ const p=eid('branch-panel'); if(!p)return; p.hidden=!p.hidden; if(!p.hidden)openBranchPanel(); });
+  eid('branch-search')?.addEventListener('input',async e=>{ try{ const rows=await fetchBranches(); renderBranchList(rows,e.target.value); }catch(_){}});
   eid('inp-notes')?.addEventListener('input',e=>{ S.notes=e.target.value; });
 
   // new booking
@@ -1975,7 +2024,7 @@ try{
 if(!window.supabase) throw new Error('sb-lib-missing');
 const SB_URL='https://aukbzuxffwwvfxdddbbp.supabase.co';
 const SB_KEY='sb_publishable_VIsenb6TdAtsT_0zFev78Q_qWk7GDir';
-const sb=window.supabase.createClient(SB_URL,SB_KEY);
+const sb=window.sb=window.supabase.createClient(SB_URL,SB_KEY);
 let agMode='login', currentUser=null, syncTimer=null;
 const agE=id=>document.getElementById(id);
 const agErr=m=>{const e=agE('ag-err'); if(!e)return; if(!m){e.hidden=true;return;} e.textContent=m; e.hidden=false;};
