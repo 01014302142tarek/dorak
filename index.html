@@ -489,7 +489,7 @@ textarea.inp{height:auto;min-height:76px;padding:10px 12px;resize:none;line-heig
 <div class="field"><label for="inp-gov" data-i18n="f_gov">المحافظة</label><select class="inp" id="inp-gov"><option value="">— اختار المحافظة —</option></select></div>
 <div class="field"><label for="inp-branch"><span data-i18n="f_branch">الفرع</span> <span class="opt" data-i18n="opt_l">(اختياري)</span></label><input class="inp" id="inp-branch" data-i18n-ph="f_branch_ph" placeholder="مثلاً: فرع المعادي…" type="text"/>
 <button class="branch-pick-btn" id="btn-branch-pick" type="button"><span data-i18n="branch_pick_btn">📋 اختار من قائمة الفروع</span></button>
-<div class="branch-panel" id="branch-panel" hidden=""><input class="inp" id="branch-search" data-i18n-ph="branch_search_ph" placeholder="ابحث باسم الفرع أو العنوان…" type="text"/><div class="branch-list" id="branch-list"></div></div>
+<div class="branch-panel" id="branch-panel" hidden=""><input class="inp" id="branch-search" data-i18n-ph="branch_search_ph" placeholder="ابحث باسم الفرع أو العنوان…" type="text"/><button class="branch-pick-btn" id="btn-branch-near" type="button" style="margin-top:8px"><span data-i18n="branch_near_btn">📍 الأقرب لي</span></button><div class="branch-list" id="branch-list"></div></div>
 </div>
 <div class="field"><label for="inp-notes"><span data-i18n="f_notes">ملاحظات</span> <span class="opt" data-i18n="opt_l">(اختياري)</span></label><textarea class="inp" id="inp-notes" data-i18n-ph="f_notes_ph" placeholder="أي تفاصيل إضافية…" rows="2"></textarea></div>
 </div>
@@ -801,6 +801,7 @@ s3_h:'بياناتك',s3_sub:'بتتحفظ على المتصفح ده بس. حذ
 f_name:'الاسم الكامل',f_name_ph:'محمد أحمد محمود…',f_phone:'رقم الموبايل',f_gov:'المحافظة',f_gov_ph:'— اختار المحافظة —',
 f_branch:'الفرع',f_branch_ph:'مثلاً: فرع المعادي…',f_notes:'ملاحظات',f_notes_ph:'أي تفاصيل إضافية…',opt_l:'(اختياري)',
 branch_pick_btn:'📋 اختار من قائمة الفروع',branch_pick_need:'اختار البنك والمحافظة الأول عشان تظهر القايمة',branch_search_ph:'ابحث باسم الفرع أو العنوان…',branch_loading:'⏳ بنحمّل الفروع…',branch_empty:'مفيش فروع مطابقة — تقدر تكتب اسم الفرع فوق',branch_error:'القايمة مش متاحة دلوقتي — اكتب اسم الفرع فوق',
+branch_near_btn:'📍 الأقرب لي',branch_near_off:'📍 إلغاء ترتيب الأقرب',branch_loc_wait:'⏳ بنحدد موقعك…',branch_loc_err:'مقدرناش نحدد موقعك — تأكد إنك سمحت بالوصول للموقع',
 s3_foot:'أدخل اسمًا ورقم موبايل مصريًا من 11 رقمًا يبدأ بـ 010 أو 011 أو 012 أو 015. الأرقام العربية مدعومة.',
 s4_h:'راجع وأكد',s4_sub:'تأكد من التفاصيل وعلّم على التشيكليست',sum_h:'📋 ملخص الزيارة',ck_h:'✅ تشيكليست قبل ما تمشي',
 s4_warn:'خلّي معاك البطاقة الشخصية الأصلية وكل المستندات — البنك ممكن يرفض من غيرها.',
@@ -848,6 +849,7 @@ s3_h:'Your details',s3_sub:'Saved only in this browser. Clearing site data erase
 f_name:'Full name',f_name_ph:'Mohamed Ahmed Mahmoud…',f_phone:'Mobile number',f_gov:'Governorate',f_gov_ph:'— Choose governorate —',
 f_branch:'Branch',f_branch_ph:'e.g. Maadi branch…',f_notes:'Notes',f_notes_ph:'Any extra details…',opt_l:'(optional)',
 branch_pick_btn:'📋 Pick from the branch list',branch_pick_need:'Choose the bank and governorate first to see the list',branch_search_ph:'Search branch name or address…',branch_loading:'⏳ Loading branches…',branch_empty:'No matching branches — you can type the branch above',branch_error:'The list is unavailable right now — type the branch above',
+branch_near_btn:'📍 Nearest to me',branch_near_off:'📍 Clear nearest sorting',branch_loc_wait:'⏳ Finding your location…',branch_loc_err:'We could not get your location — make sure location access is allowed',
 s3_foot:'Enter a name and an 11-digit Egyptian mobile starting with 010, 011, 012 or 015. Arabic digits are supported.',
 s4_h:'Review & confirm',s4_sub:'Check the details and tick the checklist',sum_h:'📋 Visit summary',ck_h:'✅ Checklist before you go',
 s4_warn:'Bring your original national ID and all documents — the bank may refuse without them.',
@@ -1275,10 +1277,14 @@ const renderInfo = () => {
 
 /* ── branch picker (Supabase branches table, free-text fallback) ── */
 const branchCache={};
+let userPos=null, nearMode=false;
+const distKm=(a,b,c,d)=>{const R=6371,t=x=>x*Math.PI/180;const h=Math.sin(t(c-a)/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(t(d-b)/2)**2;return 2*R*Math.asin(Math.sqrt(h));};
+const fmtDist=d=>d<1?(lang==='en'?Math.round(d*1000)+' m':Math.round(d*1000)+' م'):(lang==='en'?d.toFixed(1)+' km':d.toFixed(1)+' كم');
+const updateNearBtn=()=>{const b=eid('btn-branch-near'); if(b){const s=b.querySelector('span'); if(s)s.textContent=t(nearMode?'branch_near_off':'branch_near_btn');}};
 const fetchBranches=async()=>{
   const key=S.bank+'|'+S.gov;
   if(branchCache[key]) return branchCache[key];
-  const {data,error}=await window.sb.from('branches').select('id,name_ar,name_en,address').eq('bank_id',S.bank).eq('governorate_ar',S.gov).eq('is_active',true).order('name_ar').limit(500);
+  const {data,error}=await window.sb.from('branches').select('id,name_ar,name_en,address,lat,lng').eq('bank_id',S.bank).eq('governorate_ar',S.gov).eq('is_active',true).order('name_ar').limit(500);
   if(error) throw error;
   branchCache[key]=data||[];
   return branchCache[key];
@@ -1287,13 +1293,15 @@ const renderBranchList=(rows,q)=>{
   const list=eid('branch-list'); if(!list)return;
   const norm=s=>(s||'').toLowerCase();
   const qq=norm(q).trim();
-  const shown=(rows||[]).filter(r=>!qq||norm(r.name_ar).includes(qq)||norm(r.name_en).includes(qq)||norm(r.address).includes(qq)).slice(0,60);
+  let shown=(rows||[]).filter(r=>!qq||norm(r.name_ar).includes(qq)||norm(r.name_en).includes(qq)||norm(r.address).includes(qq));
+  if(nearMode&&userPos){ shown.forEach(r=>{ r._d=(r.lat&&r.lng)?distKm(userPos.lat,userPos.lng,r.lat,r.lng):null; }); shown.sort((x,y)=>(x._d==null?1e9:x._d)-(y._d==null?1e9:y._d)); }
+  shown=shown.slice(0,60);
   if(!shown.length){ list.innerHTML=`<div class="branch-note">${esc(t('branch_empty'))}</div>`; return; }
   list.innerHTML='';
   shown.forEach(r=>{
     const nm=(lang==='en'?(r.name_en||r.name_ar):r.name_ar)||r.address||'';
     const b=mk('button',{className:'branch-item',type:'button'});
-    b.innerHTML=`<b>${esc(nm)}</b>${r.address?`<span>${esc(r.address)}</span>`:''}`;
+    b.innerHTML=`<b>${esc(nm)}</b>${nearMode&&r._d!=null?`<span>📍 ${esc(fmtDist(r._d))}</span>`:''}${r.address?`<span>${esc(r.address)}</span>`:''}`;
     b.onclick=()=>{ S.branch=nm; S.branchId=r.id||null; S.branchKey=S.bank+'|'+S.gov; const inp=eid('inp-branch'); if(inp)inp.value=nm; const p=eid('branch-panel'); if(p)p.hidden=true; };
     list.appendChild(b);
   });
@@ -1780,6 +1788,18 @@ window.addEventListener('DOMContentLoaded',()=>{
   eid('inp-branch')?.addEventListener('input',e=>{ S.branch=e.target.value; S.branchId=null; });
   eid('btn-branch-pick')?.addEventListener('click',()=>{ const p=eid('branch-panel'); if(!p)return; p.hidden=!p.hidden; if(!p.hidden)openBranchPanel(); });
   eid('branch-search')?.addEventListener('input',async e=>{ try{ const rows=await fetchBranches(); renderBranchList(rows,e.target.value); }catch(_){}});
+  eid('btn-branch-near')?.addEventListener('click',()=>{
+    const list=eid('branch-list');
+    const rerender=()=>{ fetchBranches().then(rows=>renderBranchList(rows,(eid('branch-search')||{}).value||'')).catch(()=>{}); };
+    if(nearMode){ nearMode=false; updateNearBtn(); rerender(); return; }
+    if(!navigator.geolocation){ if(list)list.innerHTML=`<div class="branch-note">${esc(t('branch_loc_err'))}</div>`; return; }
+    if(list)list.innerHTML=`<div class="branch-note">${esc(t('branch_loc_wait'))}</div>`;
+    navigator.geolocation.getCurrentPosition(
+      pos=>{ userPos={lat:pos.coords.latitude,lng:pos.coords.longitude}; nearMode=true; updateNearBtn(); rerender(); },
+      ()=>{ nearMode=false; updateNearBtn(); rerender(); if(list){const n=mk('div',{className:'branch-note'}); n.textContent=t('branch_loc_err'); list.prepend(n);} },
+      {timeout:12000,maximumAge:300000}
+    );
+  });
   eid('inp-notes')?.addEventListener('input',e=>{ S.notes=e.target.value; });
 
   // new booking
