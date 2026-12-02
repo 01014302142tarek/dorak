@@ -1294,7 +1294,7 @@ const renderBranchList=(rows,q)=>{
     const nm=(lang==='en'?(r.name_en||r.name_ar):r.name_ar)||r.address||'';
     const b=mk('button',{className:'branch-item',type:'button'});
     b.innerHTML=`<b>${esc(nm)}</b>${r.address?`<span>${esc(r.address)}</span>`:''}`;
-    b.onclick=()=>{ S.branch=nm; const inp=eid('inp-branch'); if(inp)inp.value=nm; const p=eid('branch-panel'); if(p)p.hidden=true; };
+    b.onclick=()=>{ S.branch=nm; S.branchId=r.id||null; S.branchKey=S.bank+'|'+S.gov; const inp=eid('inp-branch'); if(inp)inp.value=nm; const p=eid('branch-panel'); if(p)p.hidden=true; };
     list.appendChild(b);
   });
 };
@@ -1573,7 +1573,7 @@ const showBkDetail = id => {
     rescBtn.onclick=()=>{
 
       S.editId=id; S.editOldDate=bk.dateStr; S.editOldSlot=bk.slot;
-      S.bank=bk.bank; S.service=bk.service; S.gov=bk.gov; S.branch=bk.branch||''; S.name=bk.name; S.phone=bk.phone; S.notes=bk.notes||'';
+      S.bank=bk.bank; S.service=bk.service; S.gov=bk.gov; S.branch=bk.branch||''; S.branchId=bk.branchId||null; S.branchKey=bk.branchId?(bk.bank+'|'+bk.gov):null; S.name=bk.name; S.phone=bk.phone; S.notes=bk.notes||'';
       S.dateStr=null; S.slot=null; checkedItems=[];
 
       modal.hidden=true; S.tab='book'; S.step=2; render(); updateBoard();
@@ -1601,7 +1601,7 @@ const showBkDetail = id => {
     cancelBtn.innerHTML=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>${t('cancel_plan')}`;
     cancelBtn.onclick=()=>{
       if(!confirm(`${t('cancel_plan')}؟`))return;
-      releaseSlot(bk.dateStr,bk.slot);
+      releaseSlot(bk.dateStr,bk.slot); if(bk.srvId) window.srvCancel?.(bk.srvId);
       S.bookings=S.bookings.filter(b=>b.id!==id); save();
       modal.hidden=true; renderMine(); showToast(t('canceled'));
     };
@@ -1626,17 +1626,49 @@ const canAdvance = () => {
 };
 const nextLabel = () => S.step===0&&!S.bank?t('next_none'):[t('next0'),t('next1'),t('next2'),t('next3'),t('next4')][S.step]||'';
 
-const confirmBooking = () => {
+const SRV_ERR={
+ slot_full:['الميعاد ده اتحجز بالكامل. اختار وقت تاني.','This slot is fully booked. Pick another time.'],
+ already_booked:['إنت حاجز الميعاد ده بالفعل.','You already booked this slot.'],
+ date_in_past:['الميعاد فات. اختار وقت جديد.','That time has passed. Pick a new time.'],
+ bad_phone:['راجع رقم الموبايل.','Check the mobile number.'],
+ bad_name:['راجع الاسم.','Check the name.'],
+ not_authorized:['سجّل دخولك الأول.','Please sign in first.'],
+ branch_not_found:['الفرع مش موجود. اختار فرع تاني.','Branch not found. Pick another.']
+};
+const srvReserve = async (bk,branchId) => {
+  const u=window.__dkUser; if(!u||!window.sb) return {skip:true};
+  try{
+    const {data,error}=await window.sb.rpc('reserve_booking',{p_user_id:u.id,p_bank_id:bk.bank,p_branch_id:branchId||null,p_service_id:bk.service,p_date:bk.dateStr,p_slot:bk.slot,p_name:bk.name,p_phone:bk.phone,p_capacity:25});
+    if(error){ const m=Object.keys(SRV_ERR).find(k=>(error.message||'').includes(k)); return m?{rejected:m}:{skip:true}; }
+    return {row:data};
+  }catch(_){ return {skip:true}; }
+};
+const srvCancel = async (srvId) => {
+  if(!srvId||!window.sb||!window.__dkUser) return;
+  try{ await window.sb.from('bookings').update({status:'cancelled'}).eq('id',srvId); }catch(_){}
+};
+window.srvCancel=srvCancel;
+let confirming=false;
+const confirmBooking = async () => {
+  if(confirming) return;
   if(!isFutureVisit(S.dateStr,S.slot)) { showToast(t('toast_past')); S.step=2;render();return; }
   if(!validDetails()) { S.step=3;render();showToast(t('toast_details'));return; }
   const id=S.editId||uid();
   const bk={id,code:id,bank:S.bank,service:S.service,dateStr:S.dateStr,slot:S.slot,gov:S.gov,branch:S.branch.trim(),name:S.name.trim(),phone:normalizePhone(S.phone),notes:S.notes,createdAt:Date.now()};
+  confirming=true;
+  const old=S.bookings.find(item=>item.id===id);
+  const bid=(S.branchId&&S.branchKey===S.bank+'|'+S.gov)?S.branchId:null; bk.branchId=bid;
+  const r=await srvReserve(bk,bid);
+  confirming=false;
+  if(r.rejected){ const m=SRV_ERR[r.rejected]; showToast(m[lang==='en'?1:0]); if(r.rejected==='slot_full'||r.rejected==='already_booked'){ S.step=2;render(); } return; }
+  if(r.row){ bk.code=r.row.ticket_code; bk.srvId=r.row.id; bk.synced=true; if(old&&old.srvId) srvCancel(old.srvId); }
+  else if(old&&old.srvId){ bk.srvId=old.srvId; bk.code=old.code; }
   const next=S.bookings.filter(item=>item.id!==id).concat(bk);
   try {
     localStorage.setItem(SAVE_KEY,JSON.stringify({bookings:next,name:bk.name,phone:bk.phone,gov:bk.gov}));
   } catch(error) { showToast(t('toast_savefail'));return; }
   S.bookings=next;S._lastId=id;S.editId=null;pushRecent(S.bank);S.step=5;render();updateBoard();window.queueSync?.();
-  showToast(t('toast_saved'));
+  showToast(bk.synced?(lang==='en'?'Booking confirmed on the server. Ticket '+bk.code:'تم تأكيد الحجز على السيرفر. رقم التذكرة '+bk.code):t('toast_saved'));
 };
 
 const render = () => {
@@ -1745,7 +1777,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   eid('inp-name')?.addEventListener('input',e=>{ S.name=e.target.value; });
   eid('inp-phone')?.addEventListener('input',e=>{ S.phone=normalizePhone(e.target.value); e.target.value=S.phone; });
   eid('inp-gov')?.addEventListener('change',e=>{ S.gov=e.target.value; });
-  eid('inp-branch')?.addEventListener('input',e=>{ S.branch=e.target.value; });
+  eid('inp-branch')?.addEventListener('input',e=>{ S.branch=e.target.value; S.branchId=null; });
   eid('btn-branch-pick')?.addEventListener('click',()=>{ const p=eid('branch-panel'); if(!p)return; p.hidden=!p.hidden; if(!p.hidden)openBranchPanel(); });
   eid('branch-search')?.addEventListener('input',async e=>{ try{ const rows=await fetchBranches(); renderBranchList(rows,e.target.value); }catch(_){}});
   eid('inp-notes')?.addEventListener('input',e=>{ S.notes=e.target.value; });
@@ -1753,7 +1785,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   // new booking
   eid('btn-new')?.addEventListener('click',()=>{
     S.step=0; S.bank=null; S.service=null; S.dateStr=null; S.slot=null;
-    S.notes=''; S.branch=''; S.docsOpen=null; S.editId=null; checkedItems=[];
+    S.notes=''; S.branch=''; S.branchId=null; S.docsOpen=null; S.editId=null; checkedItems=[];
     render();
   });
 
@@ -1860,7 +1892,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const editPlan=bk=>{
     S.editId=bk.id;
     S.bank=bk.bank; S.service=bk.service; S.dateStr=bk.dateStr; S.slot=bk.slot;
-    S.gov=bk.gov; S.branch=bk.branch||''; S.name=bk.name; S.phone=bk.phone; S.notes=bk.notes||'';
+    S.gov=bk.gov; S.branch=bk.branch||''; S.branchId=bk.branchId||null; S.branchKey=bk.branchId?(bk.bank+'|'+bk.gov):null; S.name=bk.name; S.phone=bk.phone; S.notes=bk.notes||'';
     checkedItems=[];
     const modal=eid('bk-modal'); if(modal)modal.hidden=true;
     S.tab='book'; S.step=3; render(); updateBoard();
